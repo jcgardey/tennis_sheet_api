@@ -2,7 +2,7 @@ package com.gardey.tennis_sheet.services;
 
 
 import com.gardey.tennis_sheet.dtos.CreateCourtRequestDTO;
-import com.gardey.tennis_sheet.dtos.CreateCourtResponseDTO;
+import com.gardey.tennis_sheet.dtos.BasicCourtDTO;
 import com.gardey.tennis_sheet.exceptions.CourtNameAlreadyExistsException;
 import com.gardey.tennis_sheet.models.Court;
 import com.gardey.tennis_sheet.repositories.CourtRepository;
@@ -40,7 +40,7 @@ class CourtServiceTest {
     void getAllCourts_ShouldReturnList() {
         when(courtRepository.findAll()).thenReturn(List.of(court));
 
-        List<CreateCourtResponseDTO> result = courtService.getAllCourts();
+        List<BasicCourtDTO> result = courtService.getAllCourts();
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).name()).isEqualTo("Center Court");
@@ -65,7 +65,7 @@ class CourtServiceTest {
         when(courtRepository.existsByName("New Court")).thenReturn(false);
         when(courtRepository.save(any(Court.class))).thenReturn(new Court("New Court"));
 
-        CreateCourtResponseDTO result = courtService.createCourt(request);
+        BasicCourtDTO result = courtService.createCourt(request);
         assertThat(result.name()).isEqualTo("New Court");
         verify(courtRepository, times(1)).save(any());
     }

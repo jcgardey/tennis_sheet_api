@@ -1,7 +1,7 @@
 package com.gardey.tennis_sheet.controllers;
 
 import com.gardey.tennis_sheet.dtos.CreateCourtRequestDTO;
-import com.gardey.tennis_sheet.dtos.CreateCourtResponseDTO;
+import com.gardey.tennis_sheet.dtos.BasicCourtDTO;
 import com.gardey.tennis_sheet.exceptions.CourtNameAlreadyExistsException;
 import com.gardey.tennis_sheet.services.CourtService;
 import org.springframework.http.HttpStatus;
@@ -20,13 +20,13 @@ public class CourtController {
     }
 
     @GetMapping
-    public List<CreateCourtResponseDTO> list() {
+    public List<BasicCourtDTO> list() {
         return courtService.getAllCourts();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CreateCourtResponseDTO create(@RequestBody CreateCourtRequestDTO request) throws CourtNameAlreadyExistsException {
+    public BasicCourtDTO create(@RequestBody CreateCourtRequestDTO request) throws CourtNameAlreadyExistsException {
         return courtService.createCourt(request);
     }
 

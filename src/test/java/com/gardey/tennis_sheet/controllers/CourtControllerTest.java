@@ -2,7 +2,7 @@ package com.gardey.tennis_sheet.controllers;
 
 import tools.jackson.databind.ObjectMapper;
 import com.gardey.tennis_sheet.dtos.CreateCourtRequestDTO;
-import com.gardey.tennis_sheet.dtos.CreateCourtResponseDTO;
+import com.gardey.tennis_sheet.dtos.BasicCourtDTO;
 import com.gardey.tennis_sheet.services.CourtService;
 import com.gardey.tennis_sheet.exceptions.CourtNameAlreadyExistsException;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ class CourtControllerTest {
 
     @Test
     void list_ShouldReturnOk() throws Exception {
-        CreateCourtResponseDTO response = new CreateCourtResponseDTO(1L, "Court 1");
+        BasicCourtDTO response = new BasicCourtDTO(1L, "Court 1");
         when(courtService.getAllCourts()).thenReturn(List.of(response));
 
         mockMvc.perform(get("/api/courts"))
@@ -44,7 +44,7 @@ class CourtControllerTest {
     @Test
     void create_ShouldReturnCreated() throws Exception {
         CreateCourtRequestDTO request = new CreateCourtRequestDTO("New Court");
-        CreateCourtResponseDTO response = new CreateCourtResponseDTO(1L, "New Court");
+        BasicCourtDTO response = new BasicCourtDTO(1L, "New Court");
         
         when(courtService.createCourt(any(CreateCourtRequestDTO.class))).thenReturn(response);
 

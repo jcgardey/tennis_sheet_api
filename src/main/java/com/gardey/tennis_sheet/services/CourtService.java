@@ -1,7 +1,7 @@
 package com.gardey.tennis_sheet.services;
 
 import com.gardey.tennis_sheet.dtos.CreateCourtRequestDTO;
-import com.gardey.tennis_sheet.dtos.CreateCourtResponseDTO;
+import com.gardey.tennis_sheet.dtos.BasicCourtDTO;
 import com.gardey.tennis_sheet.exceptions.CourtNameAlreadyExistsException;
 import com.gardey.tennis_sheet.exceptions.ResourceNotFoundException;
 import com.gardey.tennis_sheet.models.Court;
@@ -22,14 +22,14 @@ public class CourtService {
     }
 
     @Transactional(readOnly = true)
-    public List<CreateCourtResponseDTO> getAllCourts() {
+    public List<BasicCourtDTO> getAllCourts() {
         return courtRepository.findAll().stream()
-                .map(court -> new CreateCourtResponseDTO(court.getId(), court.getName()))
+                .map(court -> new BasicCourtDTO(court.getId(), court.getName()))
                 .collect(Collectors.toList());
     }
 
     @Transactional
-    public CreateCourtResponseDTO createCourt(CreateCourtRequestDTO request) throws CourtNameAlreadyExistsException {
+    public BasicCourtDTO createCourt(CreateCourtRequestDTO request) throws CourtNameAlreadyExistsException {
         if (courtRepository.existsByName(request.name())) {
             throw new CourtNameAlreadyExistsException(request.name());
         }
@@ -37,7 +37,7 @@ public class CourtService {
         Court court = new Court(request.name());
         Court savedCourt = courtRepository.save(court);
 
-        return new CreateCourtResponseDTO(savedCourt.getId(), savedCourt.getName());
+        return new BasicCourtDTO(savedCourt.getId(), savedCourt.getName());
     }
 
     @Transactional
