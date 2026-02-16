@@ -4,5 +4,5 @@ CREATE TABLE coach_profiles (
     person_id BIGINT NOT NULL UNIQUE,
     color_code VARCHAR(7),
     hourly_rate DECIMAL(10,2),
-    FOREIGN KEY (person_id) REFERENCES persons(id) ON DELETE CASCADE
+    CONSTRAINT fk_coach_profiles_persons_id FOREIGN KEY (person_id) REFERENCES persons(id) ON DELETE CASCADE
 );
