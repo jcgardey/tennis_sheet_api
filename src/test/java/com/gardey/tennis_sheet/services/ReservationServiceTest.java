@@ -1,6 +1,7 @@
 package com.gardey.tennis_sheet.services;
 
 import com.gardey.tennis_sheet.dtos.CreateReservationRequestDTO;
+import com.gardey.tennis_sheet.dtos.UpdateReservationRequestDTO;
 import com.gardey.tennis_sheet.dtos.ReservationDTO;
 import com.gardey.tennis_sheet.exceptions.ReservationConflictException;
 import com.gardey.tennis_sheet.exceptions.ValidationException;
@@ -282,6 +283,257 @@ class ReservationServiceTest {
         assertThat(result.get(0).id()).isEqualTo(1L);
         assertThat(result.get(0).type()).isEqualTo(ReservationType.MATCH);
         assertThat(result.get(0).description()).isEqualTo("Test match");
+    }
+
+    @Test
+    void updateReservation_Match_ShouldSucceed() {
+        // Given
+        Long reservationId = 1L;
+        Long courtId = 1L;
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Updated match description",
+                List.of(1L),
+                null,
+                courtId
+        );
+
+        Reservation existingReservation = new Reservation(
+                reservationId,
+                court,
+                Instant.parse("2026-01-20T10:00:00Z"),
+                Instant.parse("2026-01-20T11:00:00Z"),
+                ReservationType.MATCH,
+                "Original description",
+                List.of(),
+                null,
+                "#FF0000"
+        );
+
+        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(existingReservation));
+        when(courtRepository.existsById(courtId)).thenReturn(true);
+        when(courtRepository.findById(courtId)).thenReturn(Optional.of(court));
+        when(playerProfileRepository.findByPersonId(1L)).thenReturn(Optional.of(playerProfile1));
+        when(reservationRepository.existsByCourtIdAndTimeRangeOverlapExcludingReservation(any(), any(), any(), any())).thenReturn(false);
+
+        ReservationDTO result = reservationService.updateReservation(reservationId, request);
+
+        assertThat(result.type()).isEqualTo(ReservationType.MATCH);
+        assertThat(result.description()).isEqualTo("Updated match description");
+    }
+
+    @Test
+    void updateReservation_Lesson_ShouldSucceed() {
+        // Given
+        Long reservationId = 1L;
+        Long courtId = 1L;
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.LESSON,
+                "Updated lesson description",
+                List.of(1L),
+                3L,
+                courtId
+        );
+
+        Reservation existingReservation = new Reservation(
+                reservationId,
+                court,
+                Instant.parse("2026-01-20T10:00:00Z"),
+                Instant.parse("2026-01-20T11:00:00Z"),
+                ReservationType.LESSON,
+                "Original lesson",
+                List.of(playerProfile1),
+                coachProfile,
+                "#00FF00"
+        );
+
+        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(existingReservation));
+        when(courtRepository.existsById(courtId)).thenReturn(true);
+        when(courtRepository.findById(courtId)).thenReturn(Optional.of(court));
+        when(playerProfileRepository.findByPersonId(1L)).thenReturn(Optional.of(playerProfile1));
+        when(coachProfileRepository.findByPersonId(3L)).thenReturn(Optional.of(coachProfile));
+        when(reservationRepository.existsByCourtIdAndTimeRangeOverlapExcludingReservation(any(), any(), any(), any())).thenReturn(false);
+
+        ReservationDTO result = reservationService.updateReservation(reservationId, request);
+
+        assertThat(result.type()).isEqualTo(ReservationType.LESSON);
+        assertThat(result.description()).isEqualTo("Updated lesson description");
+    }
+
+    @Test
+    void updateReservation_WhenReservationNotFound_ShouldThrowResourceNotFoundException() {
+        // Given
+        Long reservationId = 999L;
+        Long courtId = 1L;
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Updated description",
+                null,
+                null,
+                courtId
+        );
+
+        when(reservationRepository.findById(reservationId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> reservationService.updateReservation(reservationId, request))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Reservation not found with id: " + reservationId);
+    }
+
+    @Test
+    void updateReservation_WhenCourtChanges_ShouldSucceed() {
+        // Given
+        Long reservationId = 1L;
+        Long newCourtId = 2L; // Different court
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Updated description",
+                List.of(1L),
+                null,
+                newCourtId
+        );
+
+        Reservation existingReservation = new Reservation(
+                reservationId,
+                court, // court has id = 1L
+                Instant.parse("2026-01-20T10:00:00Z"),
+                Instant.parse("2026-01-20T11:00:00Z"),
+                ReservationType.MATCH,
+                "Original description",
+                List.of(),
+                null,
+                "#FF0000"
+        );
+
+        Court newCourt = new Court(newCourtId, "Court 2");
+
+        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(existingReservation));
+        when(courtRepository.existsById(newCourtId)).thenReturn(true);
+        when(courtRepository.findById(newCourtId)).thenReturn(Optional.of(newCourt));
+        when(playerProfileRepository.findByPersonId(1L)).thenReturn(Optional.of(playerProfile1));
+        when(reservationRepository.existsByCourtIdAndTimeRangeOverlapExcludingReservation(any(), any(), any(), any())).thenReturn(false);
+
+        // When
+        ReservationDTO result = reservationService.updateReservation(reservationId, request);
+
+        // Then
+        assertThat(result.type()).isEqualTo(ReservationType.MATCH);
+        assertThat(result.description()).isEqualTo("Updated description");
+        verify(courtRepository).findById(newCourtId);
+    }
+
+    @Test
+    void updateReservation_WhenTimeConflicts_ShouldThrowConflictException() {
+        // Given
+        Long reservationId = 1L;
+        Long courtId = 1L;
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Updated description",
+                List.of(1L),
+                null,
+                courtId
+                
+        );
+
+        Reservation existingReservation = new Reservation(
+                reservationId,
+                court,
+                Instant.parse("2026-01-20T10:00:00Z"),
+                Instant.parse("2026-01-20T11:00:00Z"),
+                ReservationType.MATCH,
+                "Original description",
+                List.of(),
+                null,
+                "#FF0000"
+        );
+
+        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(existingReservation));
+        when(courtRepository.existsById(courtId)).thenReturn(true);
+        when(reservationRepository.existsByCourtIdAndTimeRangeOverlapExcludingReservation(any(), any(), any(), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> reservationService.updateReservation(reservationId, request))
+                .isInstanceOf(ReservationConflictException.class);
+    }
+
+    @Test
+    void updateReservation_Match_WithCoach_ShouldFail() {
+        // Given
+        Long reservationId = 1L;
+        Long courtId = 1L;
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Updated match",
+                List.of(1L),
+                3L, // Coach should not be allowed for matches
+                courtId
+        );
+
+        Reservation existingReservation = new Reservation(
+                reservationId,
+                court,
+                Instant.parse("2026-01-20T10:00:00Z"),
+                Instant.parse("2026-01-20T11:00:00Z"),
+                ReservationType.MATCH,
+                "Original description",
+                List.of(),
+                null,
+                "#FF0000"
+        );
+
+        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(existingReservation));
+        when(courtRepository.existsById(courtId)).thenReturn(true);
+
+        assertThatThrownBy(() -> reservationService.updateReservation(reservationId, request))
+                .isInstanceOf(ValidationException.class)
+                .hasMessage("For matches: coach must be null");
+    }
+
+    @Test
+    void updateReservation_Lesson_WithoutCoach_ShouldFail() {
+       
+        Long reservationId = 1L;
+        Long courtId = 1L;
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.LESSON,
+                "Updated lesson",
+                List.of(1L),
+                null, // Coach is required for lessons
+                courtId
+        );
+
+        Reservation existingReservation = new Reservation(
+                reservationId,
+                court,
+                Instant.parse("2026-01-20T10:00:00Z"),
+                Instant.parse("2026-01-20T11:00:00Z"),
+                ReservationType.LESSON,
+                "Original lesson",
+                List.of(playerProfile1),
+                coachProfile,
+                "#00FF00"
+        );
+
+        when(reservationRepository.findById(reservationId)).thenReturn(Optional.of(existingReservation));
+        when(courtRepository.existsById(courtId)).thenReturn(true);
+
+        assertThatThrownBy(() -> reservationService.updateReservation(reservationId, request))
+                .isInstanceOf(ValidationException.class)
+                .hasMessage("For lessons: coach is required");
     }
 
 }

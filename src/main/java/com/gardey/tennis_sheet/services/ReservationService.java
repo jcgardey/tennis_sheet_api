@@ -1,7 +1,9 @@
 package com.gardey.tennis_sheet.services;
 
 import com.gardey.tennis_sheet.dtos.PersonDTO;
+import com.gardey.tennis_sheet.dtos.BasicCourtDTO;
 import com.gardey.tennis_sheet.dtos.CreateReservationRequestDTO;
+import com.gardey.tennis_sheet.dtos.UpdateReservationRequestDTO;
 import com.gardey.tennis_sheet.dtos.ReservationDTO;
 import com.gardey.tennis_sheet.exceptions.ReservationConflictException;
 import com.gardey.tennis_sheet.exceptions.ResourceNotFoundException;
@@ -42,13 +44,7 @@ public class ReservationService {
     @Transactional
     public ReservationDTO createReservation(Long courtId, CreateReservationRequestDTO request) {
 
-        validateBasicReservationData(courtId, request);
-        
-        if (request.type() == ReservationType.MATCH) {
-            validateMatchRules(request);
-        } else if (request.type() == ReservationType.LESSON) {
-            validateLessonRules(request);
-        }
+        validateReservationData(request.type(), courtId, request.durationMinutes(), request.coachId(), request.playerIds(), request.description());
         
         Instant end = request.start().plus(request.durationMinutes(), ChronoUnit.MINUTES);
         if (reservationRepository.existsByCourtIdAndTimeRangeOverlap(courtId, request.start(), end)) {
@@ -84,35 +80,70 @@ public class ReservationService {
             .collect(Collectors.toList());
     }
 
-    private void validateBasicReservationData(Long courtId, CreateReservationRequestDTO request) {
-        if (request.durationMinutes() <= 0) {
+    @Transactional
+    public ReservationDTO updateReservation(Long reservationId, UpdateReservationRequestDTO request) {
+        
+        Reservation existingReservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Reservation not found with id: " + reservationId));
+        
+        validateReservationData(request.type(), request.courtId(), request.durationMinutes(), request.coachId(), request.playerIds(), request.description());
+        Instant end = request.start().plus(request.durationMinutes(), ChronoUnit.MINUTES);
+        
+        if (reservationRepository.existsByCourtIdAndTimeRangeOverlapExcludingReservation(request.courtId(), request.start(), end, reservationId)) {
+            throw new ReservationConflictException(request.courtId(), request.start().toString());
+        }
+        
+        Court court = courtRepository.findById(request.courtId()).orElse(null);
+        
+        List<PlayerProfile> playerProfiles = getPlayerProfilesByPersonId(request.playerIds());
+        CoachProfile coachProfile = request.coachId() != null ? getCoachProfileByPersonId(request.coachId()) : null;
+        
+        existingReservation.setCourt(court);
+        existingReservation.setStart(request.start());
+        existingReservation.setEnd(end);
+        existingReservation.setType(request.type());
+        existingReservation.setDescription(request.description());
+        existingReservation.setPlayers(playerProfiles);
+        existingReservation.setCoachProfile(coachProfile);
+        
+        return mapToResponseDTO(existingReservation);
+    }
+
+    private void validateReservationData(ReservationType type, Long courtId, long durationMinutes, 
+        Long coachId, List<Long> playerIds, String description) {
+        if (durationMinutes <= 0) {
             throw new ValidationException("Duration must be positive minutes");
         }
         
         if (!courtRepository.existsById(courtId)) {
             throw new ResourceNotFoundException("Court not found with id: " + courtId);
         }
+        if (type == ReservationType.MATCH) {
+            validateMatchRules(playerIds, coachId, description);
+        } else if (type == ReservationType.LESSON) {
+            validateLessonRules(coachId, playerIds);
+        }
     }
 
-    private void validateMatchRules(CreateReservationRequestDTO request) {
-        boolean hasPlayers = request.playerIds() != null && !request.playerIds().isEmpty();
-        boolean hasDescription = request.description() != null && !request.description().trim().isEmpty();
+    private void validateMatchRules(List<Long> playerIds, Long coachId, String description) {
+        boolean hasPlayers = playerIds != null && !playerIds.isEmpty();
+        boolean hasDescription = description != null && !description.trim().isEmpty();
         
         if (!hasPlayers && !hasDescription) {
             throw new ValidationException("For matches: either players or description is required");
         }
         
-        if (request.coachId() != null) {
+        if (coachId != null) {
             throw new ValidationException("For matches: coach must be null");
         }
     }
 
-    private void validateLessonRules(CreateReservationRequestDTO request) {
-        if (request.coachId() == null) {
+    private void validateLessonRules(Long coachId, List<Long> playerIds) {
+        if (coachId == null) {
             throw new ValidationException("For lessons: coach is required");
         }
         
-        if (request.playerIds() == null || request.playerIds().isEmpty()) {
+        if (playerIds == null || playerIds.isEmpty()) {
             throw new ValidationException("For lessons: at least one player is required");
         }
     }
@@ -158,7 +189,8 @@ public class ReservationService {
             reservation.getDescription(),
             players,
             coach,
-            reservation.getColorCode()
+            reservation.getColorCode(),
+            new BasicCourtDTO(reservation.getCourt().getId(), reservation.getCourt().getName())
         );
     }
 }

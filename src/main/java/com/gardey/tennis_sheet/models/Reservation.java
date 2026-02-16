@@ -109,4 +109,20 @@ public class Reservation {
     public void setCoachProfile(CoachProfile coachProfile) {
         this.coachProfile = coachProfile;
     }
+
+    public void setStart(Instant start) {
+        this.start = start;
+    }
+
+    public void setEnd(Instant end) {
+        this.end = end;
+    }
+
+    public void setType(ReservationType type) {
+        this.type = type;
+    }
+
+    public void setCourt(Court court) {
+        this.court = court;
+    }
 }

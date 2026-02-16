@@ -1,6 +1,7 @@
 package com.gardey.tennis_sheet.controllers;
 
 import com.gardey.tennis_sheet.dtos.CreateReservationRequestDTO;
+import com.gardey.tennis_sheet.dtos.UpdateReservationRequestDTO;
 import com.gardey.tennis_sheet.dtos.ReservationDTO;
 import com.gardey.tennis_sheet.services.ReservationService;
 import org.springframework.http.HttpStatus;
@@ -30,5 +31,13 @@ public class ReservationController {
         LocalDate d = LocalDate.parse(date);
         List<ReservationDTO> reservations = reservationService.getReservationsForCourtOnDate(courtId, d);
         return ResponseEntity.ok(reservations);
+    }
+
+    @PutMapping("/reservations/{reservationId}")
+    public ResponseEntity<ReservationDTO> updateReservation(
+            @PathVariable Long reservationId,
+            @RequestBody UpdateReservationRequestDTO request) {
+        ReservationDTO response = reservationService.updateReservation(reservationId, request);
+        return ResponseEntity.ok(response);
     }
 }

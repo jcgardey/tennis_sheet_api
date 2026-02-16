@@ -14,6 +14,7 @@ public record ReservationDTO(
     String description,
     List<PersonDTO> players,
     PersonDTO coach,
-    String colorCode
+    String colorCode,
+    BasicCourtDTO court
 ) {
 }

@@ -2,10 +2,13 @@ package com.gardey.tennis_sheet.controllers;
 
 import tools.jackson.databind.ObjectMapper;
 import com.gardey.tennis_sheet.dtos.PersonDTO;
+import com.gardey.tennis_sheet.dtos.BasicCourtDTO;
 import com.gardey.tennis_sheet.dtos.CreateReservationRequestDTO;
+import com.gardey.tennis_sheet.dtos.UpdateReservationRequestDTO;
 import com.gardey.tennis_sheet.dtos.ReservationDTO;
 import com.gardey.tennis_sheet.exceptions.ValidationException;
 import com.gardey.tennis_sheet.exceptions.ResourceNotFoundException;
+import com.gardey.tennis_sheet.exceptions.ReservationConflictException;
 import com.gardey.tennis_sheet.models.ReservationType;
 import com.gardey.tennis_sheet.services.ReservationService;
 import org.junit.jupiter.api.Test;
@@ -60,7 +63,8 @@ class ReservationControllerTest {
                         new PersonDTO(2L, "Jane Smith", "jane@example.com", "+0987654321")
                 ),
                 null,
-                "#FF0000"
+                "#FF0000",
+                new BasicCourtDTO(1L, "Court 1")
         );
 
         when(reservationService.createReservation(eq(1L), any(CreateReservationRequestDTO.class)))
@@ -99,7 +103,8 @@ class ReservationControllerTest {
                 "Beginner lesson",
                 List.of(new PersonDTO(1L, "John Doe", "john@example.com", "+1234567890")),
                 new PersonDTO(3L, "Coach Mike", "mike@example.com", "+5555555555"),
-                "#FF0000"
+                "#FF0000",
+                new BasicCourtDTO(1L, "Court 1")
         );
 
         when(reservationService.createReservation(eq(1L), any(CreateReservationRequestDTO.class)))
@@ -150,7 +155,8 @@ class ReservationControllerTest {
                 "Morning Match",
                 List.of(),
                 null,
-                "#FF0000"
+                "#FF0000",
+                new BasicCourtDTO(1L, "Court 1")
         );
         when(reservationService.getReservationsForCourtOnDate(anyLong(), any(LocalDate.class)))
                 .thenReturn(List.of(dto));
@@ -171,5 +177,145 @@ class ReservationControllerTest {
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Court not found with id: 1"));
+    }
+
+    @Test
+    void updateReservation_Match_ShouldReturnOk() throws Exception {
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Updated match description",
+                List.of(1L),
+                null,
+                1L
+        );
+
+        ReservationDTO response = new ReservationDTO(
+                1L,
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Updated match description",
+                List.of(new PersonDTO(1L, "John Doe", "john@example.com", "+1234567890")),
+                null,
+                "#FF0000",
+                new BasicCourtDTO(1L, "Court 1")
+        );
+
+        when(reservationService.updateReservation(anyLong(), any(UpdateReservationRequestDTO.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(put("/api/reservations/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.type").value("MATCH"))
+                .andExpect(jsonPath("$.description").value("Updated match description"))
+                .andExpect(jsonPath("$.durationMinutes").value(90));
+    }
+
+    @Test
+    void updateReservation_Lesson_ShouldReturnOk() throws Exception {
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                120L,
+                ReservationType.LESSON,
+                "Updated lesson description",
+                List.of(1L),
+                3L,
+                1L
+        );
+
+        ReservationDTO response = new ReservationDTO(
+                1L,
+                Instant.parse("2026-01-20T11:00:00Z"),
+                120L,
+                ReservationType.LESSON,
+                "Updated lesson description",
+                List.of(new PersonDTO(1L, "John Doe", "john@example.com", "+1234567890")),
+                new PersonDTO(3L, "Coach Mike", "coach@example.com", "+9876543210"),
+                "#00FF00",
+                new BasicCourtDTO(1L, "Court 1")
+        );
+
+        when(reservationService.updateReservation(anyLong(), any(UpdateReservationRequestDTO.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(put("/api/reservations/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.type").value("LESSON"))
+                .andExpect(jsonPath("$.description").value("Updated lesson description"))
+                .andExpect(jsonPath("$.coach.name").value("Coach Mike"));
+    }
+
+    @Test
+    void updateReservation_WhenReservationNotFound_ShouldReturnNotFound() throws Exception {
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Updated description",
+                null,
+                null,
+                1L
+        );
+
+        when(reservationService.updateReservation(anyLong(), any(UpdateReservationRequestDTO.class)))
+                .thenThrow(new ResourceNotFoundException("Reservation not found with id: 999"));
+
+        mockMvc.perform(put("/api/reservations/999")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Reservation not found with id: 999"));
+    }
+
+    @Test
+    void updateReservation_WithValidationError_ShouldReturnBadRequest() throws Exception {
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Updated match",
+                List.of(1L),
+                3L, // Invalid: coach for match
+                1L
+        );
+
+        when(reservationService.updateReservation(anyLong(), any(UpdateReservationRequestDTO.class)))
+                .thenThrow(new ValidationException("For matches: coach must be null"));
+
+        mockMvc.perform(put("/api/reservations/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("For matches: coach must be null"));
+    }
+
+    @Test
+    void updateReservation_WhenTimeConflicts_ShouldReturnConflict() throws Exception {
+        UpdateReservationRequestDTO request = new UpdateReservationRequestDTO(
+                Instant.parse("2026-01-20T11:00:00Z"),
+                90L,
+                ReservationType.MATCH,
+                "Conflicting match",
+                List.of(1L),
+                null,
+                1L
+        );
+
+        when(reservationService.updateReservation(anyLong(), any(UpdateReservationRequestDTO.class)))
+                .thenThrow(new ReservationConflictException(1L, "2026-01-20T11:00:00Z"));
+
+        mockMvc.perform(put("/api/reservations/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
     }
 }
