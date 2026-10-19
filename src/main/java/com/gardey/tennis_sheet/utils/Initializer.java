@@ -1,0 +1,33 @@
+package com.gardey.tennis_sheet.utils;
+import com.gardey.tennis_sheet.models.Person;
+import com.gardey.tennis_sheet.models.User;
+import com.gardey.tennis_sheet.repositories.PersonRepository;
+import com.gardey.tennis_sheet.repositories.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+@Configuration
+public class Initializer {
+
+    @Value("${app.admin.email}")
+    private String adminEmail;
+
+    @Value("${app.admin.password}")
+    private String adminPassword;
+
+    @Bean
+    public CommandLineRunner initAdminUser(UserRepository userRepository, PersonRepository personRepository, PasswordEncoder passwordEncoder) {
+        return args -> {
+            if (userRepository.findByPersonEmailIgnoreCase(adminEmail)  == null) {
+                Person adminPerson = new Person("Admin", adminEmail, "1111");
+                personRepository.save(adminPerson);
+                User admin = new User(passwordEncoder.encode(adminPassword), true,true, adminPerson);
+                userRepository.save(admin);
+                System.out.println(">> Admin user created with email: " + adminEmail);
+            }
+        };
+    }
+}

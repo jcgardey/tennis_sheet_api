@@ -58,4 +58,13 @@ public class User implements UserDetails {
         return person.getEmail();
     }
 
+    public User() {}
+
+    public User( String passwordHash, Boolean isAdmin, Boolean enabled, Person person) {
+        this.passwordHash = passwordHash;
+        this.isAdmin = isAdmin;
+        this.enabled = enabled;
+        this.person = person;
+    }
+
 }
