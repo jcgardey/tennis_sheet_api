@@ -23,14 +23,12 @@ public class AuthController {
     private JwtUtil jwtUtil;
 
     @PostMapping("/login")
-    public String createAuthenticationToken(@RequestBody AuthenticationRequest request) throws Exception {
-        try {
+    public String createAuthenticationToken(@RequestBody AuthenticationRequest request) {
+       
             authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
             );
-        } catch (Exception e) {
-            throw new Exception("Invalid credentials", e);
-        }
+        
 
         final UserDetails userDetails = userDetailsService.loadUserByUsername(request.getUsername());
         return jwtUtil.generateToken(userDetails);
