@@ -6,7 +6,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.bind.annotation.*;
 
-import com.gardey.tennis_sheet.utils.JwtUtil;
+import com.gardey.tennis_sheet.models.User;
+import com.gardey.tennis_sheet.security.TokenService;
 
 @RestController
 @RequestMapping("/auth")
@@ -14,13 +15,13 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
-    private final JwtUtil jwtUtil;
+    private final TokenService tokenService;
 
     public AuthController(AuthenticationManager authenticationManager, UserDetailsService userDetailsService,
-            JwtUtil jwtUtil) {
+            TokenService tokenService) {
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
-        this.jwtUtil = jwtUtil;
+        this.tokenService = tokenService;
     }
 
     @PostMapping("/login")
@@ -32,7 +33,7 @@ public class AuthController {
         
 
         final UserDetails userDetails = userDetailsService.loadUserByUsername(request.getUsername());
-        return jwtUtil.generateToken(userDetails);
+        return tokenService.issue((User) userDetails).token();
     }
 }
 

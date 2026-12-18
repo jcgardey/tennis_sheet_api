@@ -58,6 +58,10 @@ public class User implements UserDetails {
         return person.getEmail();
     }
 
+    public Long getId() {
+        return id;
+    }
+
     public User() {}
 
     public User( String passwordHash, Boolean isAdmin, Boolean enabled, Person person) {
