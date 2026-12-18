@@ -62,6 +62,10 @@ public class Person {
         this.playerProfile = playerProfile;
     }
 
+    public CoachProfile getCoachProfile() {
+        return coachProfile;
+    }
+
     public void setCoachProfile(CoachProfile coachProfile) {
         this.coachProfile = coachProfile;
     }

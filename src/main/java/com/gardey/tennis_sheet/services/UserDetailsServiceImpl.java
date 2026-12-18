@@ -5,7 +5,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import com.gardey.tennis_sheet.models.User;
 import com.gardey.tennis_sheet.repositories.UserRepository;
 
 @Service
@@ -19,10 +18,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = userRepository.findByPersonEmailIgnoreCase(username);
-        if (user == null) {
-            throw new UsernameNotFoundException(username);
-        }
-        return user;
+        return userRepository.findByPersonEmailIgnoreCase(username)
+                .orElseThrow(() -> new UsernameNotFoundException(username));
     }
 }

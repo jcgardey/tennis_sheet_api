@@ -24,9 +24,9 @@ public class Initializer {
     @Bean
     public CommandLineRunner initAdminUser(UserRepository userRepository, PersonRepository personRepository, PasswordEncoder passwordEncoder) {
         return args -> {
-            if (userRepository.findByPersonEmailIgnoreCase(adminEmail)  == null) {
-                Person adminPerson = new Person("Admin", adminEmail, "1111");
-                personRepository.save(adminPerson);
+            if (userRepository.findByPersonEmailIgnoreCase(adminEmail).isEmpty()) {
+                Person adminPerson = personRepository.findByEmailIgnoreCase(adminEmail)
+                        .orElseGet(() -> personRepository.save(new Person("Admin", adminEmail, "1111")));
                 User admin = new User(passwordEncoder.encode(adminPassword), true,true, adminPerson);
                 userRepository.save(admin);
                 System.out.println(">> Admin user created with email: " + adminEmail);

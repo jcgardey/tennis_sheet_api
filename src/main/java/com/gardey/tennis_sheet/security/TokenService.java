@@ -1,5 +1,6 @@
 package com.gardey.tennis_sheet.security;
 
+import com.gardey.tennis_sheet.models.Role;
 import com.gardey.tennis_sheet.models.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -23,6 +24,7 @@ import java.util.Optional;
 public class TokenService {
 
     static final String EMAIL_CLAIM = "email";
+    static final String ROLES_CLAIM = "roles";
 
     private final SecretKey key;
     private final Duration expiration;
@@ -38,6 +40,7 @@ public class TokenService {
         String token = Jwts.builder()
                 .subject(String.valueOf(user.getId()))
                 .claim(EMAIL_CLAIM, user.getUsername())
+                .claim(ROLES_CLAIM, user.getRoles().stream().map(Role::name).toList())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(expiration)))
                 .signWith(key)

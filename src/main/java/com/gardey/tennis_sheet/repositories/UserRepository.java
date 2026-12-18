@@ -10,7 +10,8 @@ import java.util.Optional;
 @Repository 
 public interface UserRepository extends JpaRepository<User, Long>  {
 
-    public User findByPersonEmailIgnoreCase(String email);
+    @EntityGraph(attributePaths = {"person", "person.playerProfile", "person.coachProfile"})
+    Optional<User> findByPersonEmailIgnoreCase(String email);
 
     @EntityGraph(attributePaths = {"person", "person.playerProfile", "person.coachProfile"})
     Optional<User> findWithPersonById(Long id);
