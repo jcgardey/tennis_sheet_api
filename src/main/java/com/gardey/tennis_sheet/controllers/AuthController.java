@@ -1,48 +1,35 @@
 package com.gardey.tennis_sheet.controllers;
 
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.web.bind.annotation.*;
-
+import com.gardey.tennis_sheet.dtos.AuthResponseDTO;
+import com.gardey.tennis_sheet.dtos.CurrentUserDTO;
+import com.gardey.tennis_sheet.dtos.LoginRequestDTO;
 import com.gardey.tennis_sheet.models.User;
-import com.gardey.tennis_sheet.security.TokenService;
+import com.gardey.tennis_sheet.services.AuthService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
 
-    private final AuthenticationManager authenticationManager;
-    private final UserDetailsService userDetailsService;
-    private final TokenService tokenService;
+    private final AuthService authService;
 
-    public AuthController(AuthenticationManager authenticationManager, UserDetailsService userDetailsService,
-            TokenService tokenService) {
-        this.authenticationManager = authenticationManager;
-        this.userDetailsService = userDetailsService;
-        this.tokenService = tokenService;
+    public AuthController(AuthService authService) {
+        this.authService = authService;
     }
 
     @PostMapping("/login")
-    public String createAuthenticationToken(@RequestBody AuthenticationRequest request) {
-       
-            authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
-            );
-        
-
-        final UserDetails userDetails = userDetailsService.loadUserByUsername(request.getUsername());
-        return tokenService.issue((User) userDetails).token();
+    public ResponseEntity<AuthResponseDTO> login(@RequestBody LoginRequestDTO request) {
+        return ResponseEntity.ok(authService.login(request));
     }
-}
 
-class AuthenticationRequest {
-    private String username;
-    private String password;
-
-    public String getUsername() { return username; }
-    public void setUsername(String username) { this.username = username; }
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
+    @GetMapping("/me")
+    public ResponseEntity<CurrentUserDTO> me(@AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(authService.currentUser(user));
+    }
 }
