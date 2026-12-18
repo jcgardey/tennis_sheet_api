@@ -21,7 +21,7 @@ docker compose up -d tennis_sheet_db   # start only Postgres (uses .env)
 ./mvnw clean package -DskipTests       # build the jar
 ```
 
-- Config comes from `.env` (see `.env.example`): `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `APP_PORT`, `JWT_SECRET` (required, Base64 key of at least 32 bytes: `openssl rand -base64 32`), `JWT_EXPIRATION` (seconds, default 36000), and `ADMIN_EMAIL`/`ADMIN_PASSWORD` for the seeded admin. `application.properties` imports it with `spring.config.import=optional:file:.env[.properties]`, so you don't need to export anything. To run the app locally against the compose DB, use `DB_HOST=localhost`.
+- Config comes from `.env` (see `.env.example`): `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `APP_PORT`, `JWT_SECRET` (required, Base64 key of at least 32 bytes: `openssl rand -base64 32`), `JWT_EXPIRATION` (seconds, default 36000), and `ADMIN_EMAIL`/`ADMIN_PASSWORD` for the seeded admin (`ADMIN_PASSWORD` has no default: without it no admin is seeded). `application.properties` imports it with `spring.config.import=optional:file:.env[.properties]`, so you don't need to export anything. To run the app locally against the compose DB, use `DB_HOST=localhost`.
 - `TennisSheetApplicationTests` (`@SpringBootTest`) connects to the real Postgres from `.env`, so start the DB before you run the full suite.
 - `requests.http` holds sample requests (VS Code REST Client). Some of them are stale: `/api/courts/{id}/matches` does not exist, and most requests now need an `Authorization: Bearer` header.
 
