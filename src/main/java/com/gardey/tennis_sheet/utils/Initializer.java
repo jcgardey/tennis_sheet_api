@@ -12,11 +12,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Configuration
 public class Initializer {
 
-    @Value("${app.admin.email}")
-    private String adminEmail;
+    private final String adminEmail;
+    private final String adminPassword;
 
-    @Value("${app.admin.password}")
-    private String adminPassword;
+    public Initializer(@Value("${app.admin.email}") String adminEmail,
+            @Value("${app.admin.password}") String adminPassword) {
+        this.adminEmail = adminEmail;
+        this.adminPassword = adminPassword;
+    }
 
     @Bean
     public CommandLineRunner initAdminUser(UserRepository userRepository, PersonRepository personRepository, PasswordEncoder passwordEncoder) {
