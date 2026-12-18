@@ -14,12 +14,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import com.gardey.tennis_sheet.repositories.UserRepository;
+import com.gardey.tennis_sheet.security.JwtRequestFilter;
+import com.gardey.tennis_sheet.security.TokenService;
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtRequestFilter jwtRequestFilter) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository userRepository,
+            TokenService tokenService) throws Exception {
         http
             .csrf(csrf -> csrf.disable()) // Disable CSRF for stateless APIs REST 
             .authorizeHttpRequests(auth -> auth
@@ -31,7 +36,7 @@ public class SecurityConfig {
             );
 
         // Insert our JWT filter before the standard authentication filter
-        http.addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(new JwtRequestFilter(userRepository, tokenService), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

@@ -54,6 +54,11 @@ public class User implements UserDetails {
     }
 
     @Override
+    public boolean isEnabled() {
+        return Boolean.TRUE.equals(enabled);
+    }
+
+    @Override
     public String getUsername() {
         return person.getEmail();
     }
