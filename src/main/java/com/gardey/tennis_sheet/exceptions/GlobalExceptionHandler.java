@@ -1,6 +1,9 @@
 package com.gardey.tennis_sheet.exceptions;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -36,5 +39,12 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handlePersonEmailAlreadyExists(PersonEmailAlreadyExistsException ex) {
         return new ErrorResponse(ex.getMessage(), HttpStatus.BAD_REQUEST.value());
+    }
+
+    // Same generic message for both, so login doesn't reveal which accounts exist or are disabled.
+    @ExceptionHandler({BadCredentialsException.class, DisabledException.class})
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ErrorResponse handleInvalidCredentials(AuthenticationException ex) {
+        return new ErrorResponse("Invalid credentials", HttpStatus.UNAUTHORIZED.value());
     }
 }

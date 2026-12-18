@@ -7,7 +7,9 @@ import com.gardey.tennis_sheet.exceptions.PersonEmailAlreadyExistsException;
 import com.gardey.tennis_sheet.exceptions.ResourceNotFoundException;
 import com.gardey.tennis_sheet.models.ProfileType;
 import com.gardey.tennis_sheet.services.PersonService;
+import com.gardey.tennis_sheet.security.WithApiSecurity;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -23,6 +25,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(PersonController.class)
+@WithApiSecurity
+@WithMockUser(roles = "ADMIN")
 class PersonControllerTest {
 
     @Autowired

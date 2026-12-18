@@ -5,7 +5,9 @@ import com.gardey.tennis_sheet.dtos.CreateCourtRequestDTO;
 import com.gardey.tennis_sheet.dtos.BasicCourtDTO;
 import com.gardey.tennis_sheet.services.CourtService;
 import com.gardey.tennis_sheet.exceptions.CourtNameAlreadyExistsException;
+import com.gardey.tennis_sheet.security.WithApiSecurity;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -20,6 +22,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(CourtController.class)
+@WithApiSecurity
+@WithMockUser(roles = "ADMIN")
 class CourtControllerTest {
 
     @Autowired

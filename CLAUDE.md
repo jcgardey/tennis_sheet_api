@@ -21,9 +21,9 @@ docker compose up -d tennis_sheet_db   # start only Postgres (uses .env)
 ./mvnw clean package -DskipTests       # build the jar
 ```
 
-- Config comes from `.env` (see `.env.example`): `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `APP_PORT`. `application.properties` imports it with `spring.config.import=optional:file:.env[.properties]`, so you don't need to export anything. To run the app locally against the compose DB, use `DB_HOST=localhost`.
+- Config comes from `.env` (see `.env.example`): `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `APP_PORT`, `JWT_SECRET` (required, Base64 key of at least 32 bytes: `openssl rand -base64 32`), `JWT_EXPIRATION` (seconds, default 36000), and `ADMIN_EMAIL`/`ADMIN_PASSWORD` for the seeded admin (`ADMIN_PASSWORD` has no default: without it no admin is seeded). `application.properties` imports it with `spring.config.import=optional:file:.env[.properties]`, so you don't need to export anything. To run the app locally against the compose DB, use `DB_HOST=localhost`.
 - `TennisSheetApplicationTests` (`@SpringBootTest`) connects to the real Postgres from `.env`, so start the DB before you run the full suite.
-- `requests.http` holds sample requests (VS Code REST Client). Some of them are stale: `/api/courts/{id}/matches` and `/api/auth/login` do not exist.
+- `requests.http` holds sample requests (VS Code REST Client). Some of them are stale: `/api/courts/{id}/matches` does not exist, and most requests now need an `Authorization: Bearer` header.
 
 ## Architecture
 
@@ -35,9 +35,20 @@ Package `com.gardey.tennis_sheet`, layered as **Controller → Service → Repos
 - `models/`: JPA entities, each with a `protected` no-arg constructor, a constructor for creation and one that also takes the id (used by tests).
 - `dtos/`: Java **records**, named `CreateXRequestDTO`, `UpdateXRequestDTO` or `XDTO` (responses). `BasicCourtDTO` is the shared `{id, name}` court shape.
 - `exceptions/`: domain exceptions plus `GlobalExceptionHandler` (`@RestControllerAdvice`), which returns `ErrorResponse {timestamp, status, message}`. Business-rule errors map to **400** and `ResourceNotFoundException` maps to **404**. When you add a new exception, also add its handler.
+- `config/SecurityConfig` + `security/`: JWT authentication, see *Authentication* below.
 - `config/WebConfig`: **adds the `/api` prefix to every `@RestController` automatically**, so never write `/api` in `@RequestMapping`. It also configures CORS for `http://localhost:3000`.
 
 Use constructor injection everywhere (no `@Autowired` fields).
+
+## Authentication
+
+- Stateless JWT (HS256, JJWT). `POST /api/auth/login {email, password}` returns `{accessToken, tokenType, expiresIn, user}`. `GET /api/auth/me` returns the current user (`CurrentUserDTO`).
+- `security/TokenService` issues and parses tokens (`sub` = user id, plus `email` and `roles` claims). `services/AuthService` checks credentials and then calls `TokenService`, so new login methods (e.g. Google) only need to verify their own credential and reuse it.
+- `security/JwtRequestFilter` authenticates `Authorization: Bearer` requests, reloading the user with `UserRepository.findWithPersonById`. Invalid or expired tokens, and missing or disabled users, leave the request unauthenticated. `SecurityConfig` builds the filter, so don't make it a `@Component`.
+- **Users** (`user_accounts`): 1:1 with `Person`, login by the person's email. `password_hash` is nullable for future external providers. `utils/Initializer` seeds the admin on startup.
+- **Roles** (`ADMIN`, `COACH`, `PLAYER`) aren't stored: `User.getRoles()` derives them from `isAdmin` and the person's `PlayerProfile`/`CoachProfile`, so a user can be player and coach at once.
+- **Rules** (`SecurityConfig`): login is public, `/api/auth/me` needs any authenticated user, and **everything else requires `ROLE_ADMIN`** for now. To open endpoints to coaches or players, add specific rules before `anyRequest()`.
+- 401 and 403 from the filter chain are written as `ErrorResponse` JSON by `security/JsonAuthErrorHandler`. Bad credentials and disabled users map to 401 `"Invalid credentials"` in `GlobalExceptionHandler`.
 
 ## Domain
 
@@ -59,7 +70,7 @@ Every schema change needs a new Flyway migration. Before writing one, read `.cla
 
 ## Testing
 
-- Controllers: `@WebMvcTest(XController.class)` + `@MockitoBean` for the service + `MockMvc`.
+- Controllers: `@WebMvcTest(XController.class)` + `@MockitoBean` for the service + `MockMvc`. Add `@WithApiSecurity` (loads the real `SecurityConfig`) and `@WithMockUser(roles = "ADMIN")` to call admin-only endpoints.
 - Services: plain unit tests with `@ExtendWith(MockitoExtension.class)`, `@Mock` repositories and `@InjectMocks`.
 - Repositories: `@DataJpaTest` against embedded H2, with migrations applied.
 - Use AssertJ for assertions. Test names follow `method_Condition_ShouldResult`.

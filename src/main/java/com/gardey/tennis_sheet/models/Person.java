@@ -13,7 +13,7 @@ public class Person {
     @Column(name = "name", nullable = false, length = 100)
     private String name;
 
-    @Column(name = "email", length = 100)
+    @Column(name = "email", length = 100, unique = true)
     private String email;
 
     @Column(name = "phone", length = 20)
@@ -60,6 +60,10 @@ public class Person {
 
     public void setPlayerProfile(PlayerProfile playerProfile) {
         this.playerProfile = playerProfile;
+    }
+
+    public CoachProfile getCoachProfile() {
+        return coachProfile;
     }
 
     public void setCoachProfile(CoachProfile coachProfile) {
