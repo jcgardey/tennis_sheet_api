@@ -74,7 +74,7 @@ class AuthControllerTest {
     @Test
     void me_WhenAuthenticated_ShouldReturnCurrentUser() throws Exception {
         User admin = new User(1L, "hash", true, true, new Person(10L, "Admin", "admin@example.com", "111"));
-        when(authService.currentUser(admin)).thenReturn(currentUser);
+        when(authService.getCurrentUser(admin)).thenReturn(currentUser);
 
         mockMvc.perform(get("/api/auth/me").with(user(admin)))
                 .andExpect(status().isOk())

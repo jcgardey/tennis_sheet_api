@@ -30,6 +30,6 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<CurrentUserDTO> me(@AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(authService.currentUser(user));
+        return ResponseEntity.ok(authService.getCurrentUser(user));
     }
 }

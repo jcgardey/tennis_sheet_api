@@ -79,8 +79,8 @@ class AuthServiceTest {
     }
 
     @Test
-    void currentUser_ShouldMapUserAndPerson() {
-        assertThat(authService.currentUser(admin))
+    void getCurrentUser_ShouldMapUserAndPerson() {
+        assertThat(authService.getCurrentUser(admin))
                 .isEqualTo(new CurrentUserDTO(1L, 10L, "Admin", "admin@example.com", Set.of(Role.ADMIN)));
     }
 }

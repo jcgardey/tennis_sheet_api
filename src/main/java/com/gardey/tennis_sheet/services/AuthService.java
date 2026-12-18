@@ -39,10 +39,14 @@ public class AuthService {
     // looks up the user by its verified email and ends here too.
     private AuthResponseDTO issueTokenFor(User user) {
         IssuedToken token = tokenService.issue(user);
-        return new AuthResponseDTO(token.token(), AuthResponseDTO.BEARER, token.expiresIn(), currentUser(user));
+        return new AuthResponseDTO(token.token(), AuthResponseDTO.BEARER, token.expiresIn(), mapToResponseDTO(user));
     }
 
-    public CurrentUserDTO currentUser(User user) {
+    public CurrentUserDTO getCurrentUser(User user) {
+        return mapToResponseDTO(user);
+    }
+
+    private CurrentUserDTO mapToResponseDTO(User user) {
         Person person = user.getPerson();
         return new CurrentUserDTO(user.getId(), person.getId(), person.getName(), person.getEmail(), user.getRoles());
     }
